@@ -1,0 +1,143 @@
+import assert from "node:assert/strict";
+import { rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { errorDetail, parseInvestigation } from "../src/agents.ts";
+import { casePath, readCaseFile } from "../src/casefile.ts";
+import { lockState } from "../src/lock.ts";
+import { writeReport } from "../src/report.ts";
+import { TransientError, withNetworkRetry } from "../src/retry.ts";
+import { checkpointPath } from "../src/workflow.ts";
+import { fakeWorld } from "./fakes.ts";
+
+test("gate red then green: one repair, one draft pull request, ready only at the end", async () => {
+  const world = fakeWorld({ tirion: ["goodTest", "goodFix", "repair"], checks: ["failure", "success"] });
+  assert.deepEqual(await world.run(), { status: "done" }, world.journal());
+
+  const file = readCaseFile(world.stateDir, world.record.id);
+  const tip = world.git("rev-parse", `desk/${world.record.id}`).trim();
+  assert.equal(file.gate?.sha, tip);
+  assert.equal(file.published?.sha, tip);
+  assert.deepEqual(file.reproduce?.before, { tests: 1, pass: 0, fail: 1 });
+  assert.deepEqual(file.fix?.after, { tests: 2, pass: 2, fail: 0 });
+  assert.equal(world.git("log", "--format=%s", `main..desk/${world.record.id}`).trim().split("\n").length, 3);
+
+  const [pr] = world.state().prs;
+  assert.equal(pr?.isDraft, false);
+  assert.match(pr?.body ?? "", new RegExp(`${tip}[\\s\\S]*SonarQube Cloud: success`));
+  assert.match(world.fetched[0] ?? "", /componentKeys=owner_name&pullRequest=7&resolved=false/);
+  assert.match(world.read("prompts.txt"), /Rename this/);
+
+  const calls = world.calls();
+  assert.ok(calls.every((call) => !call.apiKey), "ANTHROPIC_API_KEY reached a child");
+  assert.ok(!calls.some((call) => call.args.includes("merge") || call.args.includes("--force")));
+  const claude = calls.find((call) => call.program === "claude");
+  assert.deepEqual(claude?.args, ["-p", "--model", "haiku", "--output-format", "json", "--tools", ""]);
+
+  const report = await writeReport({ runId: "r", stateDir: world.stateDir, runsDir: world.runsDir, reportsDir: world.root, useModel: false });
+  assert.ok(report.endsWith("r.md"));
+});
+
+test("a restart after the pull request was opened opens no second one", async () => {
+  const world = fakeWorld({ tirion: ["goodTest", "goodFix"] });
+  await world.run();
+  rmSync(checkpointPath(world.stateDir, world.record.id));
+  const { investigation, reproduce, fix } = readCaseFile(world.stateDir, world.record.id);
+  writeFileSync(casePath(world.stateDir, world.record.id), JSON.stringify({ investigation, reproduce, fix }));
+  assert.deepEqual(await world.run(), { status: "done" }, world.journal());
+  assert.equal(world.state().creates, 1);
+  assert.equal(world.state().tirion, 2);
+  assert.equal(world.state().claude, 1);
+});
+
+test("a restart with a lost case file finds the commits instead of repeating them", async () => {
+  const world = fakeWorld({ tirion: ["goodTest", "goodFix"] });
+  await world.run();
+  rmSync(checkpointPath(world.stateDir, world.record.id));
+  rmSync(casePath(world.stateDir, world.record.id));
+  assert.deepEqual(await world.run(), { status: "done" }, world.journal());
+  assert.equal(world.state().tirion, 2);
+  assert.equal(world.state().creates, 1);
+});
+
+for (const [name, action, reason] of [
+  ["passes too early", "passingTest", /passes on the unfixed code/],
+  ["cannot be imported", "brokenTest", /syntax or import error/],
+  ["comes with another changed file", "extraFile", /notes\.txt/],
+] as const) {
+  test(`a test that ${name} is rejected and nothing is pushed`, async () => {
+    const world = fakeWorld({ tirion: [action] });
+    const result = await world.run();
+    assert.equal(result.status, "needs_you");
+    assert.match(result.reason ?? "", reason);
+    assert.throws(() => world.git("rev-parse", "--verify", `desk/${world.record.id}`));
+  });
+}
+
+test("a fix that edits the test is rejected; the second attempt gets the reason", async () => {
+  const world = fakeWorld({ tirion: ["goodTest", "editTest", "goodFix"] });
+  assert.deepEqual(await world.run(), { status: "done" }, world.journal());
+  assert.match(world.read("prompts.txt"), /previous attempt was rejected[\s\S]*only src\/ may change/);
+  assert.doesNotMatch(world.git("show", `desk/${world.record.id}:test/desk/${world.record.id}.test.ts`), /weaker/);
+});
+
+test("two rejected fixes end the case", async () => {
+  const world = fakeWorld({ tirion: ["goodTest", "editTest", "editTest"] });
+  const result = await world.run();
+  assert.match(result.reason ?? "", /no fix after 2 attempts/);
+  assert.equal(world.state().creates, 0);
+});
+
+test("a gate that stays red leaves the pull request a draft", async () => {
+  const world = fakeWorld({ tirion: ["goodTest", "goodFix", "repair"], checks: ["failure", "neutral"] });
+  const result = await world.run();
+  assert.match(result.reason ?? "", /gate neutral after one repair/);
+  assert.equal(world.state().prs[0]?.isDraft, true);
+});
+
+test("usage limits are waited out", async () => {
+  const world = fakeWorld({ claudeLimits: 1, tirion: ["limit", "goodTest", "goodFix"] });
+  assert.deepEqual(await world.run(), { status: "done" }, world.journal());
+  assert.equal(world.journal().match(/"event":"waiting"/g)?.length, 2);
+});
+
+test("a limit that outlasts the run leaves the case open for the next run", async () => {
+  const world = fakeWorld({ claudeLimits: 1, tirion: ["goodTest", "goodFix"] });
+  assert.deepEqual(await world.run({ deadline: 1_000_001 }), { status: "stopped" });
+  assert.deepEqual(await world.run(), { status: "done" }, world.journal());
+});
+
+test("connection errors are retried for ten minutes, with each retry logged", async () => {
+  let time = 0;
+  const notes: string[] = [];
+  const clock = { now: () => time, sleep: async (ms: number) => void (time += ms) };
+  const context = { clock, note: (_: string, detail: string) => notes.push(detail) };
+  const down = async (): Promise<never> => {
+    throw new TransientError("connection reset");
+  };
+  await assert.rejects(withNetworkRetry(context, "git push", down), /after 10 minutes/);
+  assert.ok(time >= 600_000);
+  assert.ok(notes.length > 10);
+});
+
+test("only one crew can hold a state folder", () => {
+  const { stateDir } = fakeWorld({ tirion: [] });
+  const unlock = lockState(stateDir);
+  assert.throws(() => lockState(stateDir), /another crew/);
+  unlock();
+  lockState(stateDir)();
+});
+
+test("only the error fields of a tirion reply can report a limit", () => {
+  const reply = { final_message: "added a rate limit", usage: { rate_limit: 5 }, error: { message: "HTTP 429" } };
+  assert.equal(errorDetail(JSON.stringify(reply)), "HTTP 429");
+});
+
+test("the investigation must be exactly the expected JSON", () => {
+  const good = { cause: "c", file: "src/a.ts", functionName: "f", triggerInput: null, expectedBehaviour: "e" };
+  assert.deepEqual(parseInvestigation(JSON.stringify(good)), good);
+  for (const bad of [{ ...good, file: "../a.ts" }, { ...good, file: "src/../a.ts" }, { ...good, extra: 1 }, { ...good, cause: "" }]) {
+    assert.equal(parseInvestigation(JSON.stringify(bad)), undefined);
+  }
+  assert.equal(parseInvestigation("Here you go: {}"), undefined);
+});

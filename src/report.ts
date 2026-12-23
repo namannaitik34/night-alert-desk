@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { askClaude } from "./agents.ts";
+import { PROGRAMS } from "./programs.ts";
 import { readCaseFile, type CaseFile } from "./casefile.ts";
 import type { CaseRecord } from "./cases.ts";
 import { readJson } from "./files.ts";
@@ -97,7 +98,7 @@ async function opening(facts: Facts, setup: ReportSetup): Promise<string> {
   mkdirSync(cwd, { recursive: true });
   const context = { clock: realClock, stop: AbortSignal.abort(), deadline: 0, note: () => {} };
   try {
-    const text = (await askClaude({ env: setup.env ?? process.env, context }, "Reporter", cwd, prompt)).trim();
+    const text = (await askClaude({ env: setup.env ?? process.env, programs: PROGRAMS, context }, "Reporter", cwd, prompt)).trim();
     const known = new Set(Object.values(counts).map(String));
     const invented = (text.match(/\d+/g) ?? []).some((number) => !known.has(number));
     const usable = text && text.length <= 400 && !text.includes("\n") && !text.includes("://") && !invented;

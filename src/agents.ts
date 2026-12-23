@@ -1,5 +1,7 @@
 import type { Investigation } from "./casefile.ts";
 import { superviseAgent, type ExecResult } from "./exec.ts";
+import { byCodeUnit } from "./order.ts";
+import type { Programs } from "./programs.ts";
 import { redactText } from "./redact.ts";
 import { isConnectionError, isLimit, LimitError, TransientError, withLimitWait, withNetworkRetry, type LimitContext } from "./retry.ts";
 
@@ -36,13 +38,14 @@ function failure(name: string, run: ExecResult, detail: string, shown?: string):
 
 export interface AgentSetup {
   env: NodeJS.ProcessEnv;
+  programs: Programs;
   context: LimitContext;
 }
 
 /** Ask Haiku once, with no tools. Waits out usage limits and dropped connections. */
 export function askClaude(setup: AgentSetup, name: string, cwd: string, prompt: string): Promise<string> {
   const once = async (): Promise<string> => {
-    const run = await superviseAgent("claude", CLAUDE_ARGS, {
+    const run = await superviseAgent(setup.programs.claude, CLAUDE_ARGS, {
       name,
       cwd,
       env: setup.env,
@@ -123,7 +126,7 @@ export function runTirion(setup: AgentSetup, worktree: string, promptFile: strin
   ];
   const once = async (): Promise<void> => {
     await reset();
-    const run = await superviseAgent("tirion", args, {
+    const run = await superviseAgent(setup.programs.tirion, args, {
       name: "Fixer",
       cwd: worktree,
       env: setup.env,
@@ -151,8 +154,8 @@ export function parseInvestigation(reply: string): Investigation | undefined {
   const text = reply.trim().replace(/^```(?:json)?\n/, "").replace(/\n```$/, "");
   const value = parseJson(text) as Record<string, unknown> | undefined;
   if (typeof value !== "object" || value === null) return undefined;
-  const keys = Object.keys(value).sort().join();
-  if (keys !== [...TEXT_KEYS, "triggerInput"].sort().join()) return undefined;
+  const keys = Object.keys(value).sort(byCodeUnit).join();
+  if (keys !== [...TEXT_KEYS, "triggerInput"].sort(byCodeUnit).join()) return undefined;
   if (!TEXT_KEYS.every((key) => typeof value[key] === "string" && value[key])) return undefined;
   if (!isSourcePath(value.file as string)) return undefined;
   return value as unknown as Investigation;

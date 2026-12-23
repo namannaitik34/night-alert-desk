@@ -3,6 +3,8 @@ import { dirname, join, sep } from "node:path";
 import { isSourcePath } from "./agents.ts";
 import type { Counts } from "./casefile.ts";
 import { exec, runIsolated, type ExecResult } from "./exec.ts";
+import { byCodeUnit } from "./order.ts";
+import type { Programs } from "./programs.ts";
 import { isConnectionError, TransientError, withNetworkRetry, type RetryContext } from "./retry.ts";
 
 export const NETWORK_TIMEOUT_MS = 40_000;
@@ -13,6 +15,7 @@ export interface RepoSetup {
   targetDir: string;
   stateDir: string;
   env: NodeJS.ProcessEnv;
+  programs: Programs;
   context: RetryContext;
 }
 
@@ -25,7 +28,7 @@ export interface Worktree {
 async function git(setup: RepoSetup, cwd: string, args: string[], network = false): Promise<string> {
   const once = async (): Promise<string> => {
     // Hooks are off: a model has had write access near this repository.
-    const run = await exec("git", ["-c", "core.hooksPath=/dev/null", ...args], {
+    const run = await exec(setup.programs.git, ["-c", "core.hooksPath=/dev/null", ...args], {
       cwd,
       env: setup.env,
       timeoutMs: network ? NETWORK_TIMEOUT_MS : LOCAL_TIMEOUT_MS,
@@ -46,16 +49,8 @@ async function hasRef(setup: RepoSetup, ref: string): Promise<boolean> {
   return out.split("\n").includes(ref);
 }
 
-/** The case's worktree on branch desk/<caseId>, created from origin/main unless it already exists. */
-export async function ensureWorktree(setup: RepoSetup, caseId: string): Promise<Worktree> {
-  const dir = join(setup.stateDir, "worktrees", caseId);
-  const branch = `desk/${caseId}`;
-  const tree: Worktree = { dir, branch, git: (...args) => git(setup, dir, args) };
-  if (existsSync(join(dir, ".git"))) {
-    const current = (await tree.git("rev-parse", "--abbrev-ref", "HEAD")).trim();
-    if (current !== branch) await tree.git("checkout", "--force", branch);
-    return tree;
-  }
+/** Add the worktree at `dir`, on `branch` as it is here or on origin, or else new from origin/main. */
+async function addWorktree(setup: RepoSetup, dir: string, branch: string): Promise<void> {
   await git(setup, setup.targetDir, ["fetch", "--prune", "origin"], true);
   await git(setup, setup.targetDir, ["worktree", "prune"]);
   mkdirSync(dirname(dir), { recursive: true });
@@ -65,6 +60,19 @@ export async function ensureWorktree(setup: RepoSetup, caseId: string): Promise<
     const remote = await hasRef(setup, `refs/remotes/origin/${branch}`);
     const start = remote ? `origin/${branch}` : "origin/main";
     await git(setup, setup.targetDir, ["worktree", "add", "--no-track", "-b", branch, dir, start]);
+  }
+}
+
+/** The case's worktree on branch desk/<caseId>, created from origin/main unless it already exists. */
+export async function ensureWorktree(setup: RepoSetup, caseId: string): Promise<Worktree> {
+  const dir = join(setup.stateDir, "worktrees", caseId);
+  const branch = `desk/${caseId}`;
+  const tree: Worktree = { dir, branch, git: (...args) => git(setup, dir, args) };
+  if (existsSync(join(dir, ".git"))) {
+    const current = (await tree.git("rev-parse", "--abbrev-ref", "HEAD")).trim();
+    if (current !== branch) await tree.git("checkout", "--force", branch);
+  } else {
+    await addWorktree(setup, dir, branch);
   }
   return tree;
 }
@@ -92,7 +100,7 @@ export async function changedSince(tree: Worktree, sha: string): Promise<string[
   if (branch !== tree.branch) throw new Error(`rejected: the agent switched the worktree to ${branch}`);
   const tracked = nul(await tree.git("diff", "--no-renames", "--name-only", "-z", sha));
   const untracked = nul(await tree.git("ls-files", "--others", "--exclude-standard", "-z"));
-  return [...new Set([...tracked, ...untracked])].sort();
+  return [...new Set([...tracked, ...untracked])].sort(byCodeUnit);
 }
 
 /** Commit exactly the checked paths on top of `parent`, replacing anything the agent committed. */
@@ -127,7 +135,7 @@ const output = (run: ExecResult): string => `${run.stdout}\n${run.stderr}`;
 export async function install(setup: RepoSetup, tree: Worktree): Promise<void> {
   await tree.git("clean", "-fdX");
   await withNetworkRetry(setup.context, "npm ci", async () => {
-    const run = await runIsolated("npm", ["ci", "--ignore-scripts"], { cwd: tree.dir, env: setup.env, timeoutMs: CHECK_TIMEOUT_MS });
+    const run = await runIsolated(setup.programs.npm, ["ci", "--ignore-scripts"], { cwd: tree.dir, env: setup.env, timeoutMs: CHECK_TIMEOUT_MS });
     if (run.code === 0) return;
     const message = `npm ci failed: ${output(run).trim().slice(-500)}`;
     throw run.timedOut || isConnectionError(run.stderr) ? new TransientError(message) : new Error(message);
@@ -151,7 +159,7 @@ export async function expectFailingTest(
   test: string,
   error: { type: string; message: string },
 ): Promise<Counts> {
-  const run = await runIsolated("node", ["--import", "tsx", "--test", "--test-reporter=tap", test], {
+  const run = await runIsolated(setup.programs.node, ["--import", "tsx", "--test", "--test-reporter=tap", test], {
     cwd: tree.dir,
     env: setup.env,
     timeoutMs: CHECK_TIMEOUT_MS,
@@ -159,7 +167,7 @@ export async function expectFailingTest(
   if (run.timedOut) throw new Error("rejected: the new test timed out");
   if (run.code === 0) throw new Error("rejected: the new test passes on the unfixed code");
   // Titles are the model's own words, so they are not evidence.
-  const text = output(run).replace(/^\s*(# Subtest:|(not )?ok \d+).*$/gm, "");
+  const text = output(run).replace(/^[ \t]*(# Subtest:|(not )?ok \d+).*$/gm, "");
   const broken = BROKEN.test(text) || (error.type !== "SyntaxError" && /\bSyntaxError\b/.test(text));
   if (broken) throw new Error(`rejected: the new test has a syntax or import error: ${text.trim().slice(-600)}`);
   const original = text.includes(error.message || error.type) && (error.message !== "" || error.type !== "");
@@ -173,9 +181,9 @@ export async function expectFailingTest(
 export async function verify(setup: RepoSetup, tree: Worktree): Promise<Counts> {
   await install(setup, tree);
   const options = { cwd: tree.dir, env: setup.env, timeoutMs: CHECK_TIMEOUT_MS };
-  const types = await runIsolated("npm", ["run", "typecheck"], options);
+  const types = await runIsolated(setup.programs.npm, ["run", "typecheck"], options);
   if (types.code !== 0) throw new Error(`typecheck failed:\n${output(types).trim().slice(-4000)}`);
-  const tests = await runIsolated("npm", ["test"], options);
+  const tests = await runIsolated(setup.programs.npm, ["test"], options);
   if (tests.code !== 0) throw new Error(`tests failed:\n${output(tests).trim().slice(-4000)}`);
   return counts(output(tests));
 }

@@ -1,16 +1,21 @@
-/** A target repository with a bare origin, and fake claude, tirion, gh and npm programs on PATH. */
+/** A target repository with a bare origin, and fake claude, tirion, gh and npm programs run by absolute path. */
 import { execFileSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, dirname, join } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { groupErrors, type CaseRecord, type Cases } from "../src/cases.ts";
 import { openJournal } from "../src/journal.ts";
+import { PROGRAMS, type Programs } from "../src/programs.ts";
 import type { Clock } from "../src/retry.ts";
 import { realSteps } from "../src/steps.ts";
 import { runCase, type CaseResult } from "../src/workflow.ts";
 
 const NODE_MODULES = fileURLToPath(new URL("../node_modules", import.meta.url));
+
+const GIT = "/usr/bin/git";
+/** Only system directories, which tests cannot write to. The fakes are not on it. */
+const SYSTEM_PATH = "/usr/bin:/bin";
 
 export interface Scenario {
   /** Usage limit replies before claude answers. */
@@ -21,7 +26,7 @@ export interface Scenario {
   checks?: string[];
 }
 
-const PRELUDE = `#!/usr/bin/env node
+const PRELUDE = `#!${process.execPath}
 const fs = require("node:fs");
 const path = require("node:path");
 const cp = require("node:child_process");
@@ -138,13 +143,13 @@ export function fakeWorld(scenario: Scenario) {
   writeFileSync(join(root, "scenario.json"), JSON.stringify(scenario));
 
   const env: NodeJS.ProcessEnv = {
-    PATH: [bin, dirname(process.execPath), process.env.PATH].join(delimiter),
+    PATH: SYSTEM_PATH,
     HOME: root,
     ANTHROPIC_API_KEY: "must-not-reach-children",
     GIT_CONFIG_NOSYSTEM: "1",
   };
   writeFileSync(join(root, ".gitconfig"), "[user]\n\tname = Test\n\temail = test@example.com\n[init]\n\tdefaultBranch = main\n");
-  const git = (cwd: string, ...args: string[]): string => execFileSync("git", args, { cwd, env, encoding: "utf8", stdio: "pipe" });
+  const git = (cwd: string, ...args: string[]): string => execFileSync(GIT, args, { cwd, env, encoding: "utf8", stdio: "pipe" });
 
   const target = join(root, "target");
   git(root, "init", "--quiet", "--bare", "origin.git");
@@ -169,6 +174,16 @@ export function fakeWorld(scenario: Scenario) {
   const cases: Cases = groupErrors({}, [sample], target);
   const record = Object.values(cases)[0] as CaseRecord;
 
+  const programs: Programs = {
+    ...PROGRAMS,
+    claude: join(bin, "claude"),
+    tirion: join(bin, "tirion"),
+    gh: join(bin, "gh"),
+    git: GIT,
+    npm: join(bin, "npm"),
+    node: process.execPath,
+  };
+
   const stateDir = join(root, "state");
   const runsDir = join(root, "runs");
   let time = 1_000_000;
@@ -184,7 +199,7 @@ export function fakeWorld(scenario: Scenario) {
     const config = { stateDir, targetDir: target, targetRepo: "owner/name" };
     const stop = new AbortController().signal;
     const deadline = options.deadline ?? 1e12;
-    const steps = realSteps({ config, journal, stop, deadline, env, clock: options.clock ?? clock, fetch: fakeFetch });
+    const steps = realSteps({ config, journal, stop, deadline, env, programs, clock: options.clock ?? clock, fetch: fakeFetch });
     return runCase({ record, steps, journal, stateDir });
   };
 

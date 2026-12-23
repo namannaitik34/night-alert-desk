@@ -6,6 +6,7 @@ import type { CaseRecord } from "./cases.ts";
 import * as github from "./github.ts";
 import type { Journal } from "./journal.ts";
 import { redactText, redactValue } from "./redact.ts";
+import { PROGRAMS, type Programs } from "./programs.ts";
 import * as repo from "./repo.ts";
 import { investigatePrompt, fixPrompt, repairPrompt, reproducePrompt } from "./prompts.ts";
 import { realClock, type Clock } from "./retry.ts";
@@ -25,6 +26,7 @@ export interface StepsSetup {
   stop: AbortSignal;
   deadline: number;
   env?: NodeJS.ProcessEnv;
+  programs?: Programs;
   clock?: Clock;
   fetch?: typeof fetch;
 }
@@ -35,15 +37,16 @@ const MAX_FIX_ATTEMPTS = 2;
 function caseKit(setup: StepsSetup, record: CaseRecord, step: StepName) {
   const { stateDir, targetDir, targetRepo } = setup.config;
   const env = setup.env ?? process.env;
+  const programs = setup.programs ?? PROGRAMS;
   const context = {
     clock: setup.clock ?? realClock,
     stop: setup.stop,
     deadline: setup.deadline,
     note: (event: "retrying" | "waiting" | "unconfirmed", detail: string) => setup.journal.record(record.id, step, event, detail),
   };
-  const agents: AgentSetup = { env, context };
-  const git: repo.RepoSetup = { targetDir, stateDir, env, context };
-  const gh: github.GithubSetup = { repo: targetRepo, cwd: stateDir, env, context, fetch: setup.fetch ?? fetch };
+  const agents: AgentSetup = { env, programs, context };
+  const git: repo.RepoSetup = { targetDir, stateDir, env, programs, context };
+  const gh: github.GithubSetup = { repo: targetRepo, cwd: stateDir, env, programs, context, fetch: setup.fetch ?? fetch };
   return {
     record,
     agents,

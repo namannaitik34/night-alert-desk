@@ -1,4 +1,5 @@
 import { exec } from "./exec.ts";
+import type { Programs } from "./programs.ts";
 import { NETWORK_TIMEOUT_MS } from "./repo.ts";
 import { isConnectionError, TransientError, withNetworkRetry, type RetryContext } from "./retry.ts";
 
@@ -6,6 +7,7 @@ export interface GithubSetup {
   repo: string;
   cwd: string;
   env: NodeJS.ProcessEnv;
+  programs: Programs;
   fetch: typeof fetch;
   context: RetryContext;
 }
@@ -35,7 +37,7 @@ const CHECK_LIMIT_MS = 15 * 60_000;
 
 /** gh may be a wrapper around a Windows program: no file paths, bodies on stdin, explicit repository. */
 async function ghOnce(setup: GithubSetup, args: string[], stdin?: string): Promise<string> {
-  const run = await exec("gh", args, {
+  const run = await exec(setup.programs.gh, args, {
     cwd: setup.cwd,
     env: setup.env,
     timeoutMs: NETWORK_TIMEOUT_MS,

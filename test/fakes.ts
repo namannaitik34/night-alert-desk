@@ -21,9 +21,11 @@ export interface Scenario {
   /** Usage limit replies before claude answers. */
   claudeLimits?: number;
   /** What each tirion run does, in order, and how it ends if not with success. */
-  tirion: `${"goodTest" | "passingTest" | "brokenTest" | "extraFile" | "goodFix" | "badFix" | "editTest" | "repair" | "limit" | "nothing"}${"" | "!incomplete" | "!error" | "!garbled"}`[];
+  tirion: `${"goodTest" | "passingTest" | "brokenTest" | "extraFile" | "goodFix" | "badFix" | "editTest" | "repair" | "limit" | "nothing"}${"" | "!incomplete" | "!error" | "!garbled" | "!cutShort" | "!cancelled"}`[];
   /** Conclusion of the SonarQube check for each new commit, in order. */
   checks?: string[];
+  /** gh writes whose first call takes effect and then loses the connection. */
+  drops?: ("create" | "edit" | "ready")[];
 }
 
 const PRELUDE = `#!${process.execPath}
@@ -84,6 +86,13 @@ if (action === "editTest") { source("0"); fs.appendFileSync("test/desk/" + fs.re
 if (action === "repair") source("(items ?? []).reduce((sum, value) => sum + value, 0)");
 if (action === "badFix") source("(items ?? [1]).reduce((sum, n) => sum + n, 0)");
 const usage = { estimated_usd_micros: 490, pricing: [{ origin: "models_dev_reference" }] };
+if (ending === "cutShort" || ending === "cancelled") {
+  const error = ending === "cutShort"
+    ? "agent error: the run's time limit ended it while the provider was being retried (--timeout 10m 00s): stream reconnect"
+    : "agent error: the run's time limit ended it (--timeout 10m 00s)";
+  console.log(JSON.stringify({ outcome: { status: "cancelled", reason: null }, error, usage }));
+  process.exit(143);
+}
 if (ending) {
   console.error("warning: first\\nwarning: the last one\\nwarning: cost_usd 3\\ninfo: input_tokens 5050");
   const reason = ending === "error" ? "provider_error" : "recovery_exhausted";
@@ -117,6 +126,13 @@ if (args[0] === "api") {
   }
   if (verb === "edit") state.prs[0].body = input();
   if (verb === "ready") state.prs[0].isDraft = false;
+  state.dropped ??= [];
+  if ((scenario.drops || []).includes(verb) && !state.dropped.includes(verb)) {
+    state.dropped.push(verb);
+    save("state.json", state);
+    console.error('Post "https://api.github.com/graphql": read tcp 10.0.0.1:62359->20.0.0.1:443: wsarecv: An existing connection was forcibly closed by the remote host.');
+    process.exit(1);
+  }
 }
 save("state.json", state);
 `;

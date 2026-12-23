@@ -6,7 +6,7 @@ import { errorDetail, parseInvestigation } from "../src/agents.ts";
 import { casePath, readCaseFile } from "../src/casefile.ts";
 import { lockState } from "../src/lock.ts";
 import { writeReport } from "../src/report.ts";
-import { TransientError, withNetworkRetry } from "../src/retry.ts";
+import { isConnectionError, TransientError, withNetworkRetry } from "../src/retry.ts";
 import { checkpointPath } from "../src/workflow.ts";
 import { fakeWorld } from "./fakes.ts";
 
@@ -159,6 +159,51 @@ test("connection errors are retried for ten minutes, with each retry logged", as
   await assert.rejects(withNetworkRetry(context, "git push", down), /after 10 minutes/);
   assert.ok(time >= 600_000);
   assert.ok(notes.length > 10);
+});
+
+test("Windows socket errors are connection errors", () => {
+  for (const text of [
+    "read tcp 10.0.0.1:62359->20.0.0.1:443: wsarecv: An existing connection was forcibly closed by the remote host.",
+    "write tcp 10.0.0.1:1->20.0.0.1:443: wsasend: broken",
+    "dial: connectex: No connection could be made because the target machine actively refused it.",
+    "An existing connection was forcibly closed by the remote host.",
+    "established connection failed because connected host has failed to respond.",
+    "An established connection was aborted by the software in your host machine.",
+  ]) {
+    assert.ok(isConnectionError(text), text);
+  }
+  assert.ok(!isConnectionError("GraphQL: Resource not accessible by integration"));
+});
+
+test("a connection lost after a gh write took effect is retried without repeating the pull request", async () => {
+  const world = fakeWorld({ tirion: ["goodTest", "goodFix"], drops: ["create", "edit", "ready"] });
+  assert.deepEqual(await world.run(), { status: "done" }, world.journal());
+  assert.equal(world.state().creates, 1);
+  assert.equal(world.state().prs[0]?.isDraft, false);
+  assert.equal(world.journal().match(/"event":"retrying"[^\n]*wsarecv/g)?.length, 3);
+});
+
+test("a tirion run cut short while retrying the provider starts again from a clean worktree, twice at most", async () => {
+  const world = fakeWorld({ tirion: ["extraFile!cutShort", "extraFile!cutShort", "goodTest", "goodFix"] });
+  assert.deepEqual(await world.run(), { status: "done" }, world.journal());
+  assert.equal(world.state().tirion, 4);
+  assert.equal(world.journal().match(/new try [12] of 2/g)?.length, 2);
+});
+
+test("a third cut-short tirion run fails the case", async () => {
+  const world = fakeWorld({ tirion: ["nothing!cutShort", "nothing!cutShort", "nothing!cutShort"] });
+  const result = await world.run();
+  assert.equal(result.status, "needs_you");
+  assert.match(result.reason ?? "", /^reproduce: tirion exited 143: status cancelled.*provider was being retried/);
+  assert.equal(world.state().tirion, 3);
+});
+
+test("any other exit 143 fails at once", async () => {
+  const world = fakeWorld({ tirion: ["goodTest!cancelled"] });
+  const result = await world.run();
+  assert.match(result.reason ?? "", /tirion exited 143/);
+  assert.equal(world.state().tirion, 1);
+  assert.doesNotMatch(world.journal(), /"retrying"/);
 });
 
 test("only one crew can hold a state folder", () => {

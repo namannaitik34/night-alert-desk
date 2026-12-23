@@ -90,6 +90,12 @@ async function investigate(kit: Kit): Promise<void> {
   throw new Error("the investigator did not return the expected JSON, twice");
 }
 
+/** What every Tirion try starts from: `base` with fresh dependencies, whatever the last try left. */
+const startFrom = (kit: Kit, tree: repo.Worktree, base: string) => async (): Promise<void> => {
+  await repo.resetTo(tree, base);
+  await repo.install(kit.git, tree);
+};
+
 const reproduceSubject = (kit: Kit): string => `test: reproduce ${kit.record.id}`;
 const fixSubject = (kit: Kit): string => `fix: resolve ${kit.record.id}`;
 const repairSubject = (kit: Kit): string => `fix: address SonarQube findings for ${kit.record.id}`;
@@ -101,8 +107,7 @@ async function writeTest(kit: Kit, tree: repo.Worktree): Promise<{ sha: string; 
   const tracked = await tree.git("ls-files", "--", test);
   if (tracked) throw new Error(`${test} already exists on the base branch`);
   const prompt = kit.promptFile("reproduce", reproducePrompt(record, investigation, test));
-  await repo.install(kit.git, tree);
-  await runTirion(kit.agents, tree.dir, prompt, () => repo.resetTo(tree, base));
+  await runTirion(kit.agents, tree.dir, prompt, startFrom(kit, tree, base));
   const changed = await repo.changedSince(tree, base);
   if (changed.length !== 1 || changed[0] !== test) {
     throw new Error(`rejected: only ${test} may change, but these did: ${changed.join(", ") || "nothing"}`);
@@ -131,8 +136,7 @@ async function reproduce(kit: Kit): Promise<void> {
 
 /** One Tirion attempt on top of `base`: only src/ may change, and every check must pass. */
 async function changeSources(kit: Kit, tree: repo.Worktree, base: string, promptFile: string, subject: string): Promise<{ sha: string; after: Counts }> {
-  await repo.install(kit.git, tree);
-  await runTirion(kit.agents, tree.dir, promptFile, () => repo.resetTo(tree, base));
+  await runTirion(kit.agents, tree.dir, promptFile, startFrom(kit, tree, base));
   const changed = await repo.changedSince(tree, base);
   const outside = changed.filter((path) => !isSourcePath(path));
   if (outside.length) throw new Error(`rejected: only src/ may change, but also changed: ${outside.join(", ")}`);

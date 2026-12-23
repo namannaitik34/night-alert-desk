@@ -167,6 +167,27 @@ export interface RunOptions {
   drill?: boolean;
 }
 
+const DEADLINE_CHECK_MS = 1000;
+
+/**
+ * Aborts once the wall clock reaches `deadline`, never before. One long timer would follow the
+ * monotonic clock, which can run slow (in WSL by about 5%), so look at the wall clock often.
+ */
+export function deadlineSignal(deadline: number, now: () => number = Date.now, checkMs = DEADLINE_CHECK_MS) {
+  const controller = new AbortController();
+  let timer: NodeJS.Timeout | undefined;
+  const cancel = (): void => clearInterval(timer);
+  const check = (): void => {
+    if (now() < deadline) return;
+    cancel();
+    controller.abort();
+  };
+  timer = setInterval(check, checkMs);
+  timer.unref();
+  check();
+  return { signal: controller.signal, cancel };
+}
+
 /** Run until the deadline, the case limit or an interrupt. Returns the run id. */
 export async function runCrew(
   config: Config,
@@ -180,15 +201,16 @@ export async function runCrew(
     const journal = openJournal(config.runsDir, run.runId);
     const detail = `${drill ? "planned drill, " : ""}deadline ${new Date(run.deadline).toISOString()}`;
     journal.record("-", "crew", resumed ? "resumed" : "started", detail);
-    const remaining = Math.max(0, run.deadline - Date.now());
-    const stop = AbortSignal.any([interrupt, AbortSignal.timeout(remaining)]);
+    const end = deadlineSignal(run.deadline);
+    const stop = AbortSignal.any([interrupt, end.signal]);
     const steps = typeof source === "function" ? source({ journal, stop, deadline: run.deadline }) : source;
     const stopHeartbeat = journal.startHeartbeat();
     try {
-      if (remaining > 0) await work({ config, run, journal, steps, stop });
+      await work({ config, run, journal, steps, stop });
       journal.record("-", "crew", "finished", interrupt.aborted ? "interrupted" : "run over");
     } finally {
       stopHeartbeat();
+      end.cancel();
     }
     return run.runId;
   } finally {

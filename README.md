@@ -36,6 +36,9 @@ npm run report         # write the report for the latest run again (or: npm run 
 
 Ctrl-C (SIGINT) lets the current step finish, then stops. A second Ctrl-C exits at once.
 
+The deadline is checked against the wall clock every second, so a slow monotonic clock (seen in
+WSL) does not stretch the run. A step already in progress still finishes.
+
 A restart continues the same run (same deadline, case count and journal) until one further
 `RUN_HOURS` has passed after its deadline; after that, a new run begins.
 
@@ -56,6 +59,9 @@ Each case gets a worktree `STATE_DIR/worktrees/<caseId>` on branch `desk/<caseId
 
 Tirion can exit 1 as `incomplete` (`recovery_exhausted`), for example while the new test still fails.
 The crew then logs `unconfirmed` and lets the step's own checks accept or reject the work.
+
+If Tirion's time limit ends a run while it is still retrying the provider (exit 143, `cancelled`),
+the crew starts that call again from a clean worktree, at most twice. Any other exit 143 fails.
 
 At the end of a run the **Reporter** writes `reports/<runId>.md` and `.html` from the journal and
 case files. Haiku writes only the two-sentence opening, from counts.

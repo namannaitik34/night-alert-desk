@@ -115,29 +115,48 @@ function endedUnconfirmed(run: ExecResult): boolean {
   return run.code === 1 && outcome?.status === "incomplete" && outcome.reason === "recovery_exhausted";
 }
 
+const CUT_SHORT_RETRIES = 2;
+
+/** Tirion's own time limit ran out while it was still trying to reach the provider. */
+function cutShortByProvider(run: ExecResult): boolean {
+  const reply = tirionReply(run.stdout);
+  return (
+    run.code === 143 &&
+    reply?.outcome?.status === "cancelled" &&
+    JSON.stringify(reply.error ?? "").includes("time limit ended it while the provider was being retried")
+  );
+}
+
 /**
  * Run Tirion headless in a worktree. `reset` puts the worktree back before every try, so a try cut
- * short by a limit leaves nothing behind. Returns when the work is ready to be checked.
+ * short by a limit or a lost provider connection leaves nothing behind. Returns when the work is
+ * ready to be checked.
  */
 export function runTirion(setup: AgentSetup, worktree: string, promptFile: string, reset: () => Promise<void>): Promise<void> {
   const args = [
     "--prompt", `@${promptFile}`, "--format", "result-json", "--access", "workspace",
     "--timeout", String(TIRION_SECONDS), "--cd", worktree,
   ];
+  let cutShort = 0;
   const once = async (): Promise<void> => {
-    await reset();
-    const run = await superviseAgent(setup.programs.tirion, args, {
-      name: "Fixer",
-      cwd: worktree,
-      env: setup.env,
-      timeoutMs: (TIRION_SECONDS + 60) * 1000,
-    });
-    if (run.code === 0) return;
-    if (endedUnconfirmed(run)) {
-      setup.context.note("unconfirmed", "tirion ended incomplete; checking its work independently");
-      return;
+    for (;;) {
+      await reset();
+      const run = await superviseAgent(setup.programs.tirion, args, {
+        name: "Fixer",
+        cwd: worktree,
+        env: setup.env,
+        timeoutMs: (TIRION_SECONDS + 60) * 1000,
+      });
+      if (run.code === 0) return;
+      if (endedUnconfirmed(run)) {
+        setup.context.note("unconfirmed", "tirion ended incomplete; checking its work independently");
+        return;
+      }
+      const error = failure("tirion", run, errorDetail(run.stdout), tirionSummary(run));
+      if (error instanceof LimitError || !cutShortByProvider(run) || cutShort >= CUT_SHORT_RETRIES) throw error;
+      cutShort += 1;
+      setup.context.note("retrying", `tirion ran out of time retrying the provider, new try ${cutShort} of ${CUT_SHORT_RETRIES}`);
     }
-    throw failure("tirion", run, errorDetail(run.stdout), tirionSummary(run));
   };
   return withLimitWait(setup.context, () => withNetworkRetry(setup.context, "tirion", once));
 }

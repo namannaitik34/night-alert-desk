@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { CaseRecord } from "../src/cases.ts";
 import { openJournal, type Journal } from "../src/journal.ts";
-import { configFrom, openRun, runCrew } from "../src/main.ts";
+import { configFrom, deadlineSignal, openRun, runCrew } from "../src/main.ts";
 import { redactText, redactValue } from "../src/redact.ts";
 import { stubSteps } from "../src/stubs.ts";
 import { runCase, STEP_NAMES, type Steps } from "../src/workflow.ts";
@@ -110,6 +110,34 @@ test("the run deadline survives a restart", () => {
   assert.equal(openRun(config, first.run.deadline + 1).resumed, true);
   assert.equal(openRun(config, first.run.deadline + 3_600_000).resumed, false);
   assert.throws(() => configFrom({ MAX_CASES: "many" }), /MAX_CASES/);
+});
+
+test("the deadline follows the wall clock, not elapsed timer time", async () => {
+  let wall = 0;
+  const end = deadlineSignal(1000, () => wall, 5);
+  wall = 999;
+  await sleep(30);
+  assert.equal(end.signal.aborted, false);
+  wall = 1000;
+  await sleep(30);
+  assert.equal(end.signal.aborted, true);
+  assert.equal(deadlineSignal(1000, () => wall).signal.aborted, true);
+});
+
+test("a run does not end before its stated deadline", async () => {
+  const dir = temp();
+  writeFileSync(join(dir, "log"), "");
+  const config = configFrom({
+    LOG_FILE: join(dir, "log"),
+    STATE_DIR: join(dir, "state"),
+    RUNS_DIR: join(dir, "runs"),
+    RUN_HOURS: String(1500 / 3_600_000),
+  });
+  const runId = await runCrew(config, stubSteps({}), new AbortController().signal);
+  const ended = Date.now();
+  const { deadline } = JSON.parse(readFileSync(join(dir, "state", "run.json"), "utf8")) as { deadline: number };
+  assert.ok(ended >= deadline, `ended ${deadline - ended} ms early`);
+  assert.match(readFileSync(join(dir, "runs", `${runId}.jsonl`), "utf8"), /"finished","detail":"run over"/);
 });
 
 test("the crew stops at MAX_CASES", async () => {

@@ -16,10 +16,17 @@ export interface CaseResult {
   reason?: string;
 }
 
+/** Thrown by a step that cannot go on in this run. The case stays open and the step runs again later. */
+export class PauseError extends Error {
+  override name = "PauseError";
+}
+
 interface Saved {
   checkpoint?: omega.AgentWorkflowCheckpoint;
   outputs: Record<string, StepOutput>;
   failure?: string;
+  /** Never written: after a pause the last good checkpoint is what stays on disk. */
+  paused?: boolean;
 }
 
 export interface CaseContext {
@@ -46,6 +53,11 @@ function stepTool(name: StepName, context: CaseContext, saved: Saved): omega.Too
         saved.outputs[name] = redactValue(output) as StepOutput;
         return output;
       } catch (error) {
+        if (error instanceof PauseError) {
+          saved.paused = true;
+          journal.record(record.id, name, "waiting", error.message);
+          throw error;
+        }
         saved.failure = redactText(`${name}: ${error instanceof Error ? error.message : String(error)}`);
         journal.record(record.id, name, "failed", saved.failure);
         throw error;
@@ -57,6 +69,7 @@ function stepTool(name: StepName, context: CaseContext, saved: Saved): omega.Too
 /** Save the checkpoint, then report the steps it newly records as finished. */
 function checkpointWriter(context: CaseContext, saved: Saved): (checkpoint: omega.AgentWorkflowCheckpoint) => void {
   return (checkpoint) => {
+    if (saved.paused) return;
     const before = new Set(saved.checkpoint?.completedNodeIds);
     saved.checkpoint = checkpoint;
     writeJsonAtomic(checkpointPath(context.stateDir, context.record.id), saved);
@@ -78,7 +91,7 @@ function settled(saved: Saved): CaseResult | undefined {
 
 function toResult(run: omega.AgentWorkflowRunOutput, saved: Saved): CaseResult {
   if (run.status === "succeeded") return { status: "done" };
-  if (run.status === "waiting") return { status: "stopped" };
+  if (saved.paused || run.status === "waiting") return { status: "stopped" };
   const error = run.steps.find((step) => step.status === "failed")?.error;
   return { status: "needs_you", reason: saved.failure ?? redactText(error ?? `workflow ${run.status}`) };
 }

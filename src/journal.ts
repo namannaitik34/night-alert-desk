@@ -2,7 +2,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { redactText } from "./redact.ts";
 
-export type JournalEvent = "started" | "finished" | "failed" | "resumed" | "heartbeat";
+export type JournalEvent = "started" | "finished" | "failed" | "resumed" | "retrying" | "waiting" | "heartbeat";
 
 export interface Journal {
   record(caseId: string, step: string, event: JournalEvent, detail?: string): void;

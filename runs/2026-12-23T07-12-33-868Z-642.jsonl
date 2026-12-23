@@ -1,0 +1,160 @@
+{"time":"2026-12-23T07:12:33.881Z","pid":642,"caseId":"-","step":"crew","event":"started","detail":"deadline 2026-12-23T13:27:33.868Z"}
+{"time":"2026-12-23T07:13:33.996Z","pid":642,"caseId":"case-ecc030d08d4c","step":"investigate","event":"started","detail":""}
+{"time":"2026-12-23T07:13:41.332Z","pid":642,"caseId":"case-ecc030d08d4c","step":"investigate","event":"finished","detail":""}
+{"time":"2026-12-23T07:13:41.333Z","pid":642,"caseId":"case-ecc030d08d4c","step":"reproduce","event":"started","detail":""}
+{"time":"2026-12-23T07:14:23.058Z","pid":642,"caseId":"case-ecc030d08d4c","step":"reproduce","event":"unconfirmed","detail":"tirion ended incomplete; checking its work independently"}
+{"time":"2026-12-23T07:14:24.706Z","pid":642,"caseId":"case-ecc030d08d4c","step":"reproduce","event":"finished","detail":""}
+{"time":"2026-12-23T07:14:24.707Z","pid":642,"caseId":"case-ecc030d08d4c","step":"fix","event":"started","detail":""}
+{"time":"2026-12-23T07:15:04.039Z","pid":642,"caseId":"case-ecc030d08d4c","step":"fix","event":"finished","detail":""}
+{"time":"2026-12-23T07:15:04.040Z","pid":642,"caseId":"case-ecc030d08d4c","step":"gate","event":"started","detail":""}
+{"time":"2026-12-23T07:15:45.225Z","pid":642,"caseId":"case-ecc030d08d4c","step":"gate","event":"finished","detail":""}
+{"time":"2026-12-23T07:15:45.226Z","pid":642,"caseId":"case-ecc030d08d4c","step":"publish","event":"started","detail":""}
+{"time":"2026-12-23T07:16:07.623Z","pid":642,"caseId":"case-ecc030d08d4c","step":"publish","event":"retrying","detail":"gh api repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100 in 2s: gh api repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100 failed: Get \"https://api.github.com/repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100\": dial tcp 20.207.73.85:443: connectex: A"}
+{"time":"2026-12-23T07:16:15.577Z","pid":642,"caseId":"case-ecc030d08d4c","step":"publish","event":"finished","detail":""}
+{"time":"2026-12-23T07:16:15.593Z","pid":642,"caseId":"case-ecc030d08d4c","step":"case","event":"finished","detail":""}
+{"time":"2026-12-23T07:17:46.108Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T07:23:01.099Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T07:28:17.705Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T07:33:32.725Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T07:38:48.889Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T07:43:53.969Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T07:48:56.956Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T07:54:09.329Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T07:59:19.109Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T08:04:32.861Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T08:09:46.946Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T08:15:02.539Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T08:20:17.652Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T08:25:32.274Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T08:30:46.078Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T08:35:54.907Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T08:41:01.056Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T08:46:14.376Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T08:51:27.389Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T08:55:53.285Z","pid":642,"caseId":"case-dca1f4ac5553","step":"investigate","event":"started","detail":""}
+{"time":"2026-12-23T08:56:16.702Z","pid":642,"caseId":"case-dca1f4ac5553","step":"investigate","event":"finished","detail":""}
+{"time":"2026-12-23T08:56:16.703Z","pid":642,"caseId":"case-dca1f4ac5553","step":"reproduce","event":"started","detail":""}
+{"time":"2026-12-23T08:56:41.957Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T08:59:50.989Z","pid":642,"caseId":"case-dca1f4ac5553","step":"reproduce","event":"unconfirmed","detail":"tirion ended incomplete; checking its work independently"}
+{"time":"2026-12-23T08:59:58.103Z","pid":642,"caseId":"case-dca1f4ac5553","step":"reproduce","event":"finished","detail":""}
+{"time":"2026-12-23T08:59:58.105Z","pid":642,"caseId":"case-dca1f4ac5553","step":"fix","event":"started","detail":""}
+{"time":"2026-12-23T09:01:10.913Z","pid":642,"caseId":"case-dca1f4ac5553","step":"fix","event":"finished","detail":""}
+{"time":"2026-12-23T09:01:10.916Z","pid":642,"caseId":"case-dca1f4ac5553","step":"gate","event":"started","detail":""}
+{"time":"2026-12-23T09:01:47.267Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T09:02:43.502Z","pid":642,"caseId":"case-dca1f4ac5553","step":"gate","event":"failed","detail":"gate: gh api repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100 failed: Get \"https://api.github.com/repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100\": read tcp 10.204.98.216:62359->20.207.73.85:443: wsarecv: An existing connection was forcibly closed by the remote host."}
+{"time":"2026-12-23T09:02:43.537Z","pid":642,"caseId":"case-dca1f4ac5553","step":"case","event":"failed","detail":"gate: gh api repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100 failed: Get \"https://api.github.com/repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100\": read tcp 10.204.98.216:62359->20.207.73.85:443: wsarecv: An existing connection was forcibly closed by the remote host."}
+{"time":"2026-12-23T09:06:50.042Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T09:11:58.984Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T09:17:19.552Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T09:22:34.016Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T09:27:46.914Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T09:32:55.583Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T09:37:33.218Z","pid":642,"caseId":"case-8df4e4628f9d","step":"investigate","event":"started","detail":""}
+{"time":"2026-12-23T09:38:06.411Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T09:38:15.319Z","pid":642,"caseId":"case-8df4e4628f9d","step":"investigate","event":"retrying","detail":"git fetch in 2s: git fetch failed: command timed out"}
+{"time":"2026-12-23T09:38:57.353Z","pid":642,"caseId":"case-8df4e4628f9d","step":"investigate","event":"retrying","detail":"git fetch in 4s: git fetch failed: command timed out"}
+{"time":"2026-12-23T09:39:08.162Z","pid":642,"caseId":"case-8df4e4628f9d","step":"investigate","event":"retrying","detail":"git fetch in 8s: git fetch failed: fatal: unable to access 'https://github.com/namannaitik34/orders-service.git/': Recv failure: Connection reset by peer"}
+{"time":"2026-12-23T09:39:30.391Z","pid":642,"caseId":"case-8df4e4628f9d","step":"investigate","event":"retrying","detail":"git fetch in 16s: git fetch failed: fatal: unable to access 'https://github.com/namannaitik34/orders-service.git/': Recv failure: Connection reset by peer"}
+{"time":"2026-12-23T09:40:27.505Z","pid":642,"caseId":"case-8df4e4628f9d","step":"investigate","event":"finished","detail":""}
+{"time":"2026-12-23T09:40:27.506Z","pid":642,"caseId":"case-8df4e4628f9d","step":"reproduce","event":"started","detail":""}
+{"time":"2026-12-23T09:43:06.511Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T09:48:10.682Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T09:50:42.593Z","pid":642,"caseId":"case-8df4e4628f9d","step":"reproduce","event":"failed","detail":"reproduce: tirion exited 143: status cancelled, reason null, error agent error: the run's time limit ended it while the provider was being retried (--timeout 10m 00s): stream reconnect; last warning: warning: final session usage is unavailable (memory_extraction_incomplete); the termination signal requested cancellation; observation deadlines did not force-abort unfinished work"}
+{"time":"2026-12-23T09:50:42.658Z","pid":642,"caseId":"case-8df4e4628f9d","step":"case","event":"failed","detail":"reproduce: tirion exited 143: status cancelled, reason null, error agent error: the run's time limit ended it while the provider was being retried (--timeout 10m 00s): stream reconnect; last warning: warning: final session usage is unavailable (memory_extraction_incomplete); the termination signal requested cancellation; observation deadlines did not force-abort unfinished work"}
+{"time":"2026-12-23T09:53:12.189Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T09:58:25.385Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T10:03:39.023Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T10:08:55.676Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T10:14:14.944Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T10:18:34.556Z","pid":642,"caseId":"case-8c14076d3993","step":"investigate","event":"started","detail":""}
+{"time":"2026-12-23T10:18:46.048Z","pid":642,"caseId":"case-8c14076d3993","step":"investigate","event":"finished","detail":""}
+{"time":"2026-12-23T10:18:46.048Z","pid":642,"caseId":"case-8c14076d3993","step":"reproduce","event":"started","detail":""}
+{"time":"2026-12-23T10:19:22.952Z","pid":642,"caseId":"case-8c14076d3993","step":"reproduce","event":"unconfirmed","detail":"tirion ended incomplete; checking its work independently"}
+{"time":"2026-12-23T10:19:24.761Z","pid":642,"caseId":"case-8c14076d3993","step":"reproduce","event":"finished","detail":""}
+{"time":"2026-12-23T10:19:24.763Z","pid":642,"caseId":"case-8c14076d3993","step":"fix","event":"started","detail":""}
+{"time":"2026-12-23T10:19:34.983Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T10:20:06.555Z","pid":642,"caseId":"case-8c14076d3993","step":"fix","event":"finished","detail":""}
+{"time":"2026-12-23T10:20:06.556Z","pid":642,"caseId":"case-8c14076d3993","step":"gate","event":"started","detail":""}
+{"time":"2026-12-23T10:20:48.065Z","pid":642,"caseId":"case-8c14076d3993","step":"gate","event":"finished","detail":""}
+{"time":"2026-12-23T10:20:48.066Z","pid":642,"caseId":"case-8c14076d3993","step":"publish","event":"started","detail":""}
+{"time":"2026-12-23T10:20:54.075Z","pid":642,"caseId":"case-8c14076d3993","step":"publish","event":"finished","detail":""}
+{"time":"2026-12-23T10:20:54.086Z","pid":642,"caseId":"case-8c14076d3993","step":"case","event":"finished","detail":""}
+{"time":"2026-12-23T10:24:55.075Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T10:30:09.873Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T10:35:26.835Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T10:40:45.518Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T10:46:03.168Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T10:51:16.758Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T10:56:31.281Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T10:59:27.388Z","pid":642,"caseId":"case-7bcbb857e599","step":"investigate","event":"started","detail":""}
+{"time":"2026-12-23T10:59:34.286Z","pid":642,"caseId":"case-7bcbb857e599","step":"investigate","event":"finished","detail":""}
+{"time":"2026-12-23T10:59:34.287Z","pid":642,"caseId":"case-7bcbb857e599","step":"reproduce","event":"started","detail":""}
+{"time":"2026-12-23T11:00:12.398Z","pid":642,"caseId":"case-7bcbb857e599","step":"reproduce","event":"unconfirmed","detail":"tirion ended incomplete; checking its work independently"}
+{"time":"2026-12-23T11:00:14.174Z","pid":642,"caseId":"case-7bcbb857e599","step":"reproduce","event":"finished","detail":""}
+{"time":"2026-12-23T11:00:14.175Z","pid":642,"caseId":"case-7bcbb857e599","step":"fix","event":"started","detail":""}
+{"time":"2026-12-23T11:00:51.218Z","pid":642,"caseId":"case-7bcbb857e599","step":"fix","event":"finished","detail":""}
+{"time":"2026-12-23T11:00:51.219Z","pid":642,"caseId":"case-7bcbb857e599","step":"gate","event":"started","detail":""}
+{"time":"2026-12-23T11:01:47.051Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T11:01:54.061Z","pid":642,"caseId":"case-7bcbb857e599","step":"gate","event":"retrying","detail":"gh api repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100 in 2s: gh api repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100 failed: Get \"https://api.github.com/repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100\": dial tcp 20.207.73.85:443: connectex: A"}
+{"time":"2026-12-23T11:01:57.021Z","pid":642,"caseId":"case-7bcbb857e599","step":"gate","event":"finished","detail":""}
+{"time":"2026-12-23T11:01:57.022Z","pid":642,"caseId":"case-7bcbb857e599","step":"publish","event":"started","detail":""}
+{"time":"2026-12-23T11:02:18.028Z","pid":642,"caseId":"case-7bcbb857e599","step":"publish","event":"retrying","detail":"gh api repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100 in 2s: gh api repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100 failed: Get \"https://api.github.com/repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100\": dial tcp 20.207.73.85:443: connectex: A"}
+{"time":"2026-12-23T11:02:27.440Z","pid":642,"caseId":"case-7bcbb857e599","step":"publish","event":"finished","detail":""}
+{"time":"2026-12-23T11:02:27.450Z","pid":642,"caseId":"case-7bcbb857e599","step":"case","event":"finished","detail":""}
+{"time":"2026-12-23T11:07:04.222Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T11:12:20.652Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T11:17:40.598Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T11:22:57.278Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T11:28:14.535Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T11:33:28.124Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T11:38:43.359Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T11:40:59.858Z","pid":642,"caseId":"case-c83924328918","step":"investigate","event":"started","detail":""}
+{"time":"2026-12-23T11:41:04.772Z","pid":642,"caseId":"case-c83924328918","step":"investigate","event":"finished","detail":""}
+{"time":"2026-12-23T11:41:04.772Z","pid":642,"caseId":"case-c83924328918","step":"reproduce","event":"started","detail":""}
+{"time":"2026-12-23T11:41:46.323Z","pid":642,"caseId":"case-c83924328918","step":"reproduce","event":"unconfirmed","detail":"tirion ended incomplete; checking its work independently"}
+{"time":"2026-12-23T11:41:47.833Z","pid":642,"caseId":"case-c83924328918","step":"reproduce","event":"finished","detail":""}
+{"time":"2026-12-23T11:41:47.834Z","pid":642,"caseId":"case-c83924328918","step":"fix","event":"started","detail":""}
+{"time":"2026-12-23T11:42:23.875Z","pid":642,"caseId":"case-c83924328918","step":"fix","event":"finished","detail":""}
+{"time":"2026-12-23T11:42:23.875Z","pid":642,"caseId":"case-c83924328918","step":"gate","event":"started","detail":""}
+{"time":"2026-12-23T11:43:05.916Z","pid":642,"caseId":"case-c83924328918","step":"gate","event":"retrying","detail":"git push in 2s: git push failed: command timed out"}
+{"time":"2026-12-23T11:43:52.856Z","pid":642,"caseId":"case-c83924328918","step":"gate","event":"finished","detail":""}
+{"time":"2026-12-23T11:43:52.857Z","pid":642,"caseId":"case-c83924328918","step":"publish","event":"started","detail":""}
+{"time":"2026-12-23T11:44:00.965Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T11:44:13.950Z","pid":642,"caseId":"case-c83924328918","step":"publish","event":"retrying","detail":"gh pr edit in 2s: gh pr edit failed: Post \"https://api.github.com/graphql\": dial tcp 20.207.73.85:443: connectex: A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond."}
+{"time":"2026-12-23T11:44:20.718Z","pid":642,"caseId":"case-c83924328918","step":"publish","event":"finished","detail":""}
+{"time":"2026-12-23T11:44:20.729Z","pid":642,"caseId":"case-c83924328918","step":"case","event":"finished","detail":""}
+{"time":"2026-12-23T11:49:23.038Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T11:54:43.237Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T12:00:06.444Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T12:05:27.267Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T12:10:47.455Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T12:16:03.465Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T12:21:24.423Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T12:22:18.726Z","pid":642,"caseId":"case-818cb1a3c61e","step":"investigate","event":"started","detail":""}
+{"time":"2026-12-23T12:22:24.111Z","pid":642,"caseId":"case-818cb1a3c61e","step":"investigate","event":"finished","detail":""}
+{"time":"2026-12-23T12:22:24.111Z","pid":642,"caseId":"case-818cb1a3c61e","step":"reproduce","event":"started","detail":""}
+{"time":"2026-12-23T12:23:00.200Z","pid":642,"caseId":"case-818cb1a3c61e","step":"reproduce","event":"unconfirmed","detail":"tirion ended incomplete; checking its work independently"}
+{"time":"2026-12-23T12:23:01.719Z","pid":642,"caseId":"case-818cb1a3c61e","step":"reproduce","event":"finished","detail":""}
+{"time":"2026-12-23T12:23:01.720Z","pid":642,"caseId":"case-818cb1a3c61e","step":"fix","event":"started","detail":""}
+{"time":"2026-12-23T12:23:36.060Z","pid":642,"caseId":"case-818cb1a3c61e","step":"fix","event":"finished","detail":""}
+{"time":"2026-12-23T12:23:36.061Z","pid":642,"caseId":"case-818cb1a3c61e","step":"gate","event":"started","detail":""}
+{"time":"2026-12-23T12:24:20.516Z","pid":642,"caseId":"case-818cb1a3c61e","step":"gate","event":"finished","detail":""}
+{"time":"2026-12-23T12:24:20.517Z","pid":642,"caseId":"case-818cb1a3c61e","step":"publish","event":"started","detail":""}
+{"time":"2026-12-23T12:24:27.121Z","pid":642,"caseId":"case-818cb1a3c61e","step":"publish","event":"finished","detail":""}
+{"time":"2026-12-23T12:24:27.132Z","pid":642,"caseId":"case-818cb1a3c61e","step":"case","event":"finished","detail":""}
+{"time":"2026-12-23T12:26:43.726Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T12:32:02.886Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T12:37:25.430Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T12:42:45.102Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T12:48:06.341Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T12:53:19.636Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T12:58:40.114Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T13:03:59.442Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T13:09:20.033Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T13:14:38.358Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T13:20:01.220Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T13:25:16.943Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T13:30:38.186Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T13:35:55.744Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T13:41:16.063Z","pid":642,"caseId":"-","step":"crew","event":"heartbeat","detail":""}
+{"time":"2026-12-23T13:46:30.855Z","pid":642,"caseId":"-","step":"crew","event":"finished","detail":"run over"}

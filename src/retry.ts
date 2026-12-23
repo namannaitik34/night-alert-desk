@@ -29,7 +29,7 @@ const LIMIT_WAIT_MS = 10 * 60_000;
 
 const CONNECTION =
   /could ?n[o']t resolve|could not read from remote|connection (error|reset|refused|timed out|closed)|connect(ion)? ?timeout|timed out|i\/o timeout|TLS handshake|unexpected EOF|temporary failure|network (error|is unreachable)|unreachable|failed to connect|error connecting|dial tcp|hung up|socket hang up|fetch failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ENETUNREACH|\b(HTTP|error:?) ?50[0234]\b/i;
-const LIMIT = /usage limit|rate[ _-]?limit|hit your (\w+ )?limit|limit reached|too many requests|\b429\b|overloaded/i;
+const LIMIT = /usage limit|rate[ _-]?limit|hit your (\w+ )?limit|limit reached|too many requests|\b429\b|overloaded|out of quota|quota exceeded/i;
 
 export const isConnectionError = (text: string): boolean => CONNECTION.test(text);
 export const isLimit = (text: string): boolean => LIMIT.test(text);

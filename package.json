@@ -1,0 +1,28 @@
+{
+  "name": "night-alert-desk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A crash-safe team of agents that turns errors in a service log into tested fixes overnight.",
+  "license": "MIT",
+  "author": "Naman Naitik",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "test": "node --import tsx --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "coverage": "c8 --reporter=lcov --reporter=text-summary --include=\"src/**/*.ts\" --all npm test",
+    "drill": "tsx src/drill.ts"
+  },
+  "dependencies": {
+    "@future-agi/omega-core": "^1.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "c8": "^12.0.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}

@@ -210,6 +210,8 @@ npm run report         # write the report for the latest run again (or: npm run 
 - Claude Haiku, through the signed-in Claude Code command line, is the model behind the Investigator
   and Reporter.
 - Tirion uses Claude Sonnet through its `claude_code` provider.
+- The demo video uses real screen recordings and pages. Claude Code edited it with fframes, and the
+  narration is a synthetic voice from edge-tts.
 
 ## Limits
 

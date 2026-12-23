@@ -149,6 +149,15 @@ export function counts(text: string): Counts {
 
 const BROKEN = /ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|Cannot find (module|package)|does not provide an export named|TransformError|ERR_UNSUPPORTED|ERR_UNKNOWN_FILE_EXTENSION/;
 
+const TITLE_LINE = /^[ \t]*(?:# Subtest:|(?:not )?ok \d)/;
+
+/** Blank the TAP lines that carry test titles, keeping every line break. */
+export const withoutTitles = (tap: string): string =>
+  tap
+    .split(/([\n\r\u2028\u2029])/)
+    .map((line) => (TITLE_LINE.test(line) ? "" : line))
+    .join("");
+
 /**
  * Run the new test on the unfixed source. It must fail because of the bug: an assertion or the
  * original error, never a test that cannot load.
@@ -167,7 +176,7 @@ export async function expectFailingTest(
   if (run.timedOut) throw new Error("rejected: the new test timed out");
   if (run.code === 0) throw new Error("rejected: the new test passes on the unfixed code");
   // Titles are the model's own words, so they are not evidence.
-  const text = output(run).replace(/^[ \t]*(# Subtest:|(not )?ok \d+).*$/gm, "");
+  const text = withoutTitles(output(run));
   const broken = BROKEN.test(text) || (error.type !== "SyntaxError" && /\bSyntaxError\b/.test(text));
   if (broken) throw new Error(`rejected: the new test has a syntax or import error: ${text.trim().slice(-600)}`);
   const original = text.includes(error.message || error.type) && (error.message !== "" || error.type !== "");

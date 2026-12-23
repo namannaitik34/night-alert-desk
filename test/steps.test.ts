@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { errorDetail, parseInvestigation } from "../src/agents.ts";
 import { casePath, readCaseFile } from "../src/casefile.ts";
 import { lockState } from "../src/lock.ts";
+import { withoutTitles } from "../src/repo.ts";
 import { writeReport } from "../src/report.ts";
 import { isConnectionError, TransientError, withNetworkRetry } from "../src/retry.ts";
 import { checkpointPath } from "../src/workflow.ts";
@@ -204,6 +205,11 @@ test("any other exit 143 fails at once", async () => {
   assert.match(result.reason ?? "", /tirion exited 143/);
   assert.equal(world.state().tirion, 1);
   assert.doesNotMatch(world.journal(), /"retrying"/);
+});
+
+test("test titles are removed from TAP output, everything else is kept", () => {
+  const tap = "# Subtest: AssertionError\r\n    not ok 1 - SyntaxError\n\tok 22\nok then\n  error: 'ok 1'\n# fail 1";
+  assert.equal(withoutTitles(tap), "\r\n\n\nok then\n  error: 'ok 1'\n# fail 1");
 });
 
 test("only one crew can hold a state folder", () => {

@@ -37,14 +37,26 @@ function parseFrame(line: string): Frame | undefined {
   return { function: named ? body.slice(0, open) : "<anonymous>", file };
 }
 
-/** The first stack frame inside the target repo, with its file relative to the repo. */
+/**
+ * A frame's file as a path in the target repo. The running copy of the service may live elsewhere,
+ * so a file outside the repo is mapped by its path from src/ onward.
+ */
+function repoPath(file: string, repo: string): string | undefined {
+  const inside = relative(resolve(repo), resolve(repo, file));
+  const outside = inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside);
+  if (!outside) return inside;
+  const parts = resolve(repo, file).split(sep);
+  const src = parts.lastIndexOf("src");
+  return src < 0 ? undefined : parts.slice(src).join("/");
+}
+
+/** The first stack frame that belongs to the target repo, with its file relative to the repo. */
 export function topFrame(stack: string, repo: string): Frame | undefined {
   for (const line of stack.split("\n")) {
     const frame = parseFrame(line);
-    if (!frame || frame.file.startsWith("node:")) continue;
-    const file = relative(resolve(repo), resolve(repo, frame.file));
-    const outside = file === ".." || file.startsWith(`..${sep}`) || isAbsolute(file);
-    if (!outside && !file.split(sep).includes("node_modules")) return { function: frame.function, file };
+    if (!frame || frame.file.startsWith("node:") || frame.file.split(sep).includes("node_modules")) continue;
+    const file = repoPath(frame.file, repo);
+    if (file !== undefined) return { function: frame.function, file };
   }
   return undefined;
 }

@@ -166,10 +166,16 @@ export async function runCrew(config: Config, steps: Steps, interrupt: AbortSign
 
 async function main(): Promise<void> {
   const interrupt = new AbortController();
-  // The first Ctrl-C finishes the current step; the second exits at once (the step is retried later).
+  // The first Ctrl-C finishes the current step; a second one exits at once (the step is retried later).
+  // npm can deliver one keypress twice, so a repeat within a second is the same keypress.
+  let firstAt = 0;
   process.on("SIGINT", () => {
-    if (interrupt.signal.aborted) process.exit(130);
-    interrupt.abort();
+    if (!interrupt.signal.aborted) {
+      firstAt = Date.now();
+      interrupt.abort();
+    } else if (Date.now() - firstAt > 1000) {
+      process.exit(130);
+    }
   });
   await runCrew(configFrom(process.env), stubSteps(), interrupt.signal);
 }

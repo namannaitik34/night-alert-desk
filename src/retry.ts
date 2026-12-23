@@ -36,7 +36,7 @@ export const isLimit = (text: string): boolean => LIMIT.test(text);
 
 export interface RetryContext {
   clock: Clock;
-  note(event: "retrying" | "waiting", detail: string): void;
+  note(event: "retrying" | "waiting" | "unconfirmed", detail: string): void;
 }
 
 /** Retry transient failures with backoff for at least ten minutes before giving up. */

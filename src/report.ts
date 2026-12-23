@@ -78,7 +78,13 @@ export function plainOpening(facts: Facts): string {
   const needs = `${plural(facts.needs.length, "case")} need${facts.needs.length === 1 ? "s" : ""} you`;
   const count = facts.trouble.length;
   const trouble = `${count} ${count === 1 ? "entry" : "entries"}`;
-  return `${plural(facts.ready.length, "case")} finished and ${needs}. The log has ${trouble} about failures, waits or restarts.`;
+  return `${plural(facts.ready.length, "case")} finished and ${needs}. The log has ${trouble} about failures, waits or restarts.${unconfirmedNote(facts)}`;
+}
+
+/** Counted apart from failures: our own checks, not Tirion's verdict, decided these runs. */
+function unconfirmedNote(facts: Facts): string {
+  const count = facts.timeline.filter((entry) => entry.event === "unconfirmed").length;
+  return count ? ` ${plural(count, "Tirion run")} ended incomplete and ${count === 1 ? "was" : "were"} checked independently.` : "";
 }
 
 /** Haiku sees counts only, so no log text reaches it and it has no other numbers to repeat. */
@@ -94,7 +100,8 @@ async function opening(facts: Facts, setup: ReportSetup): Promise<string> {
     const text = (await askClaude({ env: setup.env ?? process.env, context }, "Reporter", cwd, prompt)).trim();
     const known = new Set(Object.values(counts).map(String));
     const invented = (text.match(/\d+/g) ?? []).some((number) => !known.has(number));
-    return text && text.length <= 400 && !text.includes("\n") && !text.includes("://") && !invented ? text : plain;
+    const usable = text && text.length <= 400 && !text.includes("\n") && !text.includes("://") && !invented;
+    return usable ? `${text}${unconfirmedNote(facts)}` : plain;
   } catch {
     return plain;
   }

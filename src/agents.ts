@@ -1,5 +1,6 @@
 import type { Investigation } from "./casefile.ts";
 import { superviseAgent, type ExecResult } from "./exec.ts";
+import { redactText } from "./redact.ts";
 import { isConnectionError, isLimit, LimitError, TransientError, withLimitWait, withNetworkRetry, type LimitContext } from "./retry.ts";
 
 const CLAUDE_ARGS = ["-p", "--model", "haiku", "--output-format", "json", "--tools", ""];
@@ -20,10 +21,13 @@ function parseJson(text: string): unknown {
   }
 }
 
-/** Turn a failed agent run into the error that says whether to wait, retry or give up. */
-function failure(name: string, run: ExecResult, detail: string): Error {
+/**
+ * Turn a failed agent run into the error that says whether to wait, retry or give up. `detail` and
+ * stderr decide which; `shown` replaces them in the message when they must not be logged.
+ */
+function failure(name: string, run: ExecResult, detail: string, shown?: string): Error {
   const text = `${detail}\n${run.stderr}`.trim();
-  const message = `${name} exited ${run.code}: ${text.slice(-600)}`;
+  const message = `${name} exited ${run.code}: ${shown ?? text.slice(-600)}`;
   if (run.code === EXIT_TEMPORARY || isLimit(text)) return new LimitError(message);
   // Our own time limit is not a network drop.
   if (!run.timedOut && run.code !== 143 && isConnectionError(text)) return new TransientError(message);
@@ -70,16 +74,54 @@ export function errorDetail(stdout: string): string {
   return found.join("\n").slice(-2000);
 }
 
+interface TirionReply {
+  outcome?: { status?: unknown; reason?: unknown };
+  error?: unknown;
+}
+
+function tirionReply(stdout: string): TirionReply | undefined {
+  const value = parseJson(stdout);
+  return typeof value === "object" && value !== null && "outcome" in value ? (value as TirionReply) : undefined;
+}
+
+const FIGURES = /usage|pric|cost|usd|token|billing/i;
+
+/** What may be logged about a failed Tirion run: its outcome and last warning, never usage or pricing. */
+function tirionSummary(run: ExecResult): string {
+  const reply = tirionReply(run.stdout);
+  const show = (value: unknown): string => {
+    const text = typeof value === "string" ? value : JSON.stringify(value ?? null, (key, child) => (FIGURES.test(key) ? undefined : child));
+    return redactText(text).replace(/\s+/g, " ").slice(0, 200);
+  };
+  const result = reply
+    ? `status ${show(reply.outcome?.status)}, reason ${show(reply.outcome?.reason)}, error ${show(reply.error)}`
+    : "no readable result";
+  const warning = run.stderr
+    .split("\n")
+    .filter((line) => /\bwarn(ing)?\b/i.test(line) && !/pric|cost|usd|\$\d|_tokens|tokens?\W+\d/i.test(line))
+    .at(-1);
+  return `${result}; last warning: ${warning ? show(warning.trim()) : "none"}`;
+}
+
+/**
+ * Tirion gave up on its own checks, for example because the failing test it was asked for still
+ * fails. Its work may be fine, so the caller's independent checks decide.
+ */
+function endedUnconfirmed(run: ExecResult): boolean {
+  const outcome = tirionReply(run.stdout)?.outcome;
+  return run.code === 1 && outcome?.status === "incomplete" && outcome.reason === "recovery_exhausted";
+}
+
 /**
  * Run Tirion headless in a worktree. `reset` puts the worktree back before every try, so a try cut
- * short by a limit leaves nothing behind.
+ * short by a limit leaves nothing behind. Returns when the work is ready to be checked.
  */
-export function runTirion(setup: AgentSetup, worktree: string, promptFile: string, reset: () => Promise<void>): Promise<ExecResult> {
+export function runTirion(setup: AgentSetup, worktree: string, promptFile: string, reset: () => Promise<void>): Promise<void> {
   const args = [
     "--prompt", `@${promptFile}`, "--format", "result-json", "--access", "workspace",
     "--timeout", String(TIRION_SECONDS), "--cd", worktree,
   ];
-  const once = async (): Promise<ExecResult> => {
+  const once = async (): Promise<void> => {
     await reset();
     const run = await superviseAgent("tirion", args, {
       name: "Fixer",
@@ -87,10 +129,12 @@ export function runTirion(setup: AgentSetup, worktree: string, promptFile: strin
       env: setup.env,
       timeoutMs: (TIRION_SECONDS + 60) * 1000,
     });
-    if (run.code === 0) return run;
-    const error = failure("tirion", run, errorDetail(run.stdout));
-    if (error instanceof LimitError || error instanceof TransientError) throw error;
-    return run;
+    if (run.code === 0) return;
+    if (endedUnconfirmed(run)) {
+      setup.context.note("unconfirmed", "tirion ended incomplete; checking its work independently");
+      return;
+    }
+    throw failure("tirion", run, errorDetail(run.stdout), tirionSummary(run));
   };
   return withLimitWait(setup.context, () => withNetworkRetry(setup.context, "tirion", once));
 }

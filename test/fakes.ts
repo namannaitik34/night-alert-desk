@@ -15,8 +15,8 @@ const NODE_MODULES = fileURLToPath(new URL("../node_modules", import.meta.url));
 export interface Scenario {
   /** Usage limit replies before claude answers. */
   claudeLimits?: number;
-  /** What each tirion run does, in order. */
-  tirion: ("goodTest" | "passingTest" | "brokenTest" | "extraFile" | "goodFix" | "editTest" | "repair" | "limit")[];
+  /** What each tirion run does, in order, and how it ends if not with success. */
+  tirion: `${"goodTest" | "passingTest" | "brokenTest" | "extraFile" | "goodFix" | "badFix" | "editTest" | "repair" | "limit" | "nothing"}${"" | "!incomplete" | "!error" | "!garbled"}`[];
   /** Conclusion of the SonarQube check for each new commit, in order. */
   checks?: string[];
 }
@@ -54,7 +54,7 @@ process.exit(limited ? 1 : 0);
 `;
 
 const TIRION = `
-const action = scenario.tirion[state.tirion];
+const [action, ending] = scenario.tirion[state.tirion].split("!");
 state.tirion += 1;
 save("state.json", state);
 process.chdir(option("--cd"));
@@ -77,6 +77,16 @@ if (action === "extraFile") { writeTest("assert.equal(total(null), 0);"); fs.wri
 if (action === "goodFix") source("(items ?? []).reduce((sum, n) => sum + n, 0)");
 if (action === "editTest") { source("0"); fs.appendFileSync("test/desk/" + fs.readdirSync("test/desk")[0], "// weaker\\n"); }
 if (action === "repair") source("(items ?? []).reduce((sum, value) => sum + value, 0)");
+if (action === "badFix") source("(items ?? [1]).reduce((sum, n) => sum + n, 0)");
+const usage = { estimated_usd_micros: 490, pricing: [{ origin: "models_dev_reference" }] };
+if (ending) {
+  console.error("warning: first\\nwarning: the last one\\nwarning: cost_usd 3\\ninfo: input_tokens 5050");
+  const reason = ending === "error" ? "provider_error" : "recovery_exhausted";
+  const error = ending === "error" ? { message: "the provider refused", usage } : null;
+  const reply = { outcome: { status: "incomplete", reason }, exit_classification: "incomplete", error, usage };
+  console.log(ending === "garbled" ? JSON.stringify(reply).slice(1) : JSON.stringify(reply));
+  process.exit(1);
+}
 console.log(JSON.stringify({ status: "completed" }));
 `;
 

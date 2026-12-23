@@ -39,7 +39,7 @@ function caseKit(setup: StepsSetup, record: CaseRecord, step: StepName) {
     clock: setup.clock ?? realClock,
     stop: setup.stop,
     deadline: setup.deadline,
-    note: (event: "retrying" | "waiting", detail: string) => setup.journal.record(record.id, step, event, detail),
+    note: (event: "retrying" | "waiting" | "unconfirmed", detail: string) => setup.journal.record(record.id, step, event, detail),
   };
   const agents: AgentSetup = { env, context };
   const git: repo.RepoSetup = { targetDir, stateDir, env, context };
@@ -91,10 +91,6 @@ const reproduceSubject = (kit: Kit): string => `test: reproduce ${kit.record.id}
 const fixSubject = (kit: Kit): string => `fix: resolve ${kit.record.id}`;
 const repairSubject = (kit: Kit): string => `fix: address SonarQube findings for ${kit.record.id}`;
 
-function tirionFailure(code: number, stdout: string, stderr: string): string {
-  return `tirion exited ${code}: ${redactText(`${stderr}\n${stdout}`.trim().slice(-1500))}`;
-}
-
 async function writeTest(kit: Kit, tree: repo.Worktree): Promise<{ sha: string; before: Counts }> {
   const { record, test } = kit;
   const base = await repo.head(tree);
@@ -103,8 +99,7 @@ async function writeTest(kit: Kit, tree: repo.Worktree): Promise<{ sha: string; 
   if (tracked) throw new Error(`${test} already exists on the base branch`);
   const prompt = kit.promptFile("reproduce", reproducePrompt(record, investigation, test));
   await repo.install(kit.git, tree);
-  const run = await runTirion(kit.agents, tree.dir, prompt, () => repo.resetTo(tree, base));
-  if (run.code !== 0) throw new Error(tirionFailure(run.code, run.stdout, run.stderr));
+  await runTirion(kit.agents, tree.dir, prompt, () => repo.resetTo(tree, base));
   const changed = await repo.changedSince(tree, base);
   if (changed.length !== 1 || changed[0] !== test) {
     throw new Error(`rejected: only ${test} may change, but these did: ${changed.join(", ") || "nothing"}`);
@@ -134,8 +129,7 @@ async function reproduce(kit: Kit): Promise<void> {
 /** One Tirion attempt on top of `base`: only src/ may change, and every check must pass. */
 async function changeSources(kit: Kit, tree: repo.Worktree, base: string, promptFile: string, subject: string): Promise<{ sha: string; after: Counts }> {
   await repo.install(kit.git, tree);
-  const run = await runTirion(kit.agents, tree.dir, promptFile, () => repo.resetTo(tree, base));
-  if (run.code !== 0) throw new Error(tirionFailure(run.code, run.stdout, run.stderr));
+  await runTirion(kit.agents, tree.dir, promptFile, () => repo.resetTo(tree, base));
   const changed = await repo.changedSince(tree, base);
   const outside = changed.filter((path) => !isSourcePath(path));
   if (outside.length) throw new Error(`rejected: only src/ may change, but also changed: ${outside.join(", ")}`);

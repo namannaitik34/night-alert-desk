@@ -54,6 +54,9 @@ Each case gets a worktree `STATE_DIR/worktrees/<caseId>` on branch `desk/<caseId
 5. **publish**: if the gate passed on the current head, write the body and mark the pull request
    ready. The crew never merges.
 
+Tirion can exit 1 as `incomplete` (`recovery_exhausted`), for example while the new test still fails.
+The crew then logs `unconfirmed` and lets the step's own checks accept or reject the work.
+
 At the end of a run the **Reporter** writes `reports/<runId>.md` and `.html` from the journal and
 case files. Haiku writes only the two-sentence opening, from counts.
 

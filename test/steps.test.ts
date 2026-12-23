@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { rmSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { errorDetail, parseInvestigation } from "../src/agents.ts";
@@ -80,6 +80,47 @@ test("a fix that edits the test is rejected; the second attempt gets the reason"
   assert.match(world.read("prompts.txt"), /previous attempt was rejected[\s\S]*only src\/ may change/);
   assert.doesNotMatch(world.git("show", `desk/${world.record.id}:test/desk/${world.record.id}.test.ts`), /weaker/);
 });
+
+test("an incomplete tirion run is accepted when our own checks pass", async () => {
+  const world = fakeWorld({
+    tirion: ["goodTest!incomplete", "goodFix!incomplete", "repair!incomplete"],
+    checks: ["failure", "success"],
+  });
+  assert.deepEqual(await world.run(), { status: "done" }, world.journal());
+  assert.equal(world.journal().match(/"event":"unconfirmed","detail":"tirion ended incomplete; checking its work independently"/g)?.length, 3);
+  const report = await writeReport({ runId: "r", stateDir: world.stateDir, runsDir: world.runsDir, reportsDir: world.root, useModel: false });
+  const text = readFileSync(report, "utf8");
+  assert.match(text, /1 entry about failures, waits or restarts\. 3 Tirion runs ended incomplete and were checked independently\./);
+  assert.doesNotMatch(text.split("## Timeline")[0] ?? "", /unconfirmed/);
+});
+
+test("an incomplete tirion run that wrote no file is rejected", async () => {
+  const world = fakeWorld({ tirion: ["nothing!incomplete"] });
+  const result = await world.run();
+  assert.equal(result.status, "needs_you");
+  assert.match(result.reason ?? "", /may change, but these did: nothing/);
+});
+
+test("an incomplete fix whose suite fails is rejected", async () => {
+  const world = fakeWorld({ tirion: ["goodTest", "badFix!incomplete", "badFix!incomplete"] });
+  const result = await world.run();
+  assert.match(result.reason ?? "", /no fix after 2 attempts/);
+  assert.equal(readCaseFile(world.stateDir, world.record.id).fix, undefined);
+  assert.equal(world.state().creates, 0);
+});
+
+for (const [ending, summary] of [
+  ["error", 'status incomplete, reason provider_error, error {"message":"the provider refused"}'],
+  ["garbled", "no readable result"],
+] as const) {
+  test(`an exit 1 with ${ending === "error" ? "another reason" : "an unparsable result"} fails with a readable message`, async () => {
+    const world = fakeWorld({ tirion: [`goodTest!${ending}`] });
+    const result = await world.run();
+    assert.equal(result.status, "needs_you");
+    assert.equal(result.reason, `reproduce: tirion exited 1: ${summary}; last warning: warning: the last one`);
+    assert.doesNotMatch(world.journal(), /usd|pricing|input_tokens|unconfirmed/);
+  });
+}
 
 test("two rejected fixes end the case", async () => {
   const world = fakeWorld({ tirion: ["goodTest", "editTest", "editTest"] });

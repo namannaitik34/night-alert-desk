@@ -1,0 +1,24 @@
+{"time":"2026-12-23T13:51:24.894Z","pid":463,"caseId":"-","step":"crew","event":"started","detail":"planned drill, deadline 2026-12-23T14:51:24.883Z"}
+{"time":"2026-12-23T13:51:24.942Z","pid":463,"caseId":"case-dca1f4ac5553","step":"investigate","event":"started","detail":""}
+{"time":"2026-12-23T13:51:38.492Z","pid":393,"caseId":"-","step":"crew","event":"resumed","detail":"planned drill, deadline 2026-12-23T14:51:24.883Z"}
+{"time":"2026-12-23T13:51:38.503Z","pid":393,"caseId":"case-dca1f4ac5553","step":"workflow","event":"resumed","detail":""}
+{"time":"2026-12-23T13:51:38.539Z","pid":393,"caseId":"case-dca1f4ac5553","step":"investigate","event":"started","detail":""}
+{"time":"2026-12-23T13:51:50.873Z","pid":393,"caseId":"case-dca1f4ac5553","step":"investigate","event":"finished","detail":""}
+{"time":"2026-12-23T13:51:50.876Z","pid":393,"caseId":"case-dca1f4ac5553","step":"reproduce","event":"started","detail":""}
+{"time":"2026-12-23T13:51:54.086Z","pid":393,"caseId":"case-dca1f4ac5553","step":"reproduce","event":"finished","detail":""}
+{"time":"2026-12-23T13:51:54.088Z","pid":393,"caseId":"case-dca1f4ac5553","step":"fix","event":"started","detail":""}
+{"time":"2026-12-23T13:51:58.745Z","pid":393,"caseId":"case-dca1f4ac5553","step":"fix","event":"finished","detail":""}
+{"time":"2026-12-23T13:51:58.747Z","pid":393,"caseId":"case-dca1f4ac5553","step":"gate","event":"started","detail":""}
+{"time":"2026-12-23T13:52:22.129Z","pid":393,"caseId":"case-dca1f4ac5553","step":"gate","event":"retrying","detail":"gh pr create in 2s: gh pr list failed: Post \"https://api.github.com/graphql\": dial tcp 20.207.73.85:443: connectex: A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond."}
+{"time":"2026-12-23T13:52:45.968Z","pid":393,"caseId":"case-dca1f4ac5553","step":"gate","event":"retrying","detail":"gh pr create in 4s: gh pr list failed: Post \"https://api.github.com/graphql\": dial tcp 20.207.73.85:443: connectex: A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond."}
+{"time":"2026-12-23T13:53:15.377Z","pid":412,"caseId":"-","step":"crew","event":"resumed","detail":"planned drill, deadline 2026-12-23T14:51:24.883Z"}
+{"time":"2026-12-23T13:53:15.392Z","pid":412,"caseId":"case-dca1f4ac5553","step":"workflow","event":"resumed","detail":""}
+{"time":"2026-12-23T13:53:15.417Z","pid":412,"caseId":"case-dca1f4ac5553","step":"gate","event":"started","detail":""}
+{"time":"2026-12-23T13:53:57.098Z","pid":412,"caseId":"case-dca1f4ac5553","step":"gate","event":"retrying","detail":"git push in 2s: git push failed: command timed out"}
+{"time":"2026-12-23T13:54:24.002Z","pid":412,"caseId":"case-dca1f4ac5553","step":"gate","event":"retrying","detail":"gh api repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100 in 2s: gh api repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100 failed: Get \"https://api.github.com/repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100\": dial tcp 20.207.73.85:443: connectex: A"}
+{"time":"2026-12-23T13:54:46.015Z","pid":412,"caseId":"case-dca1f4ac5553","step":"gate","event":"retrying","detail":"gh api repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100 in 4s: gh api repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100 failed: Get \"https://api.github.com/repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100\": dial tcp 20.207.73.85:443: connectex: A"}
+{"time":"2026-12-23T13:54:59.692Z","pid":412,"caseId":"case-dca1f4ac5553","step":"gate","event":"finished","detail":""}
+{"time":"2026-12-23T13:54:59.693Z","pid":412,"caseId":"case-dca1f4ac5553","step":"publish","event":"started","detail":""}
+{"time":"2026-12-23T13:55:20.253Z","pid":412,"caseId":"case-dca1f4ac5553","step":"publish","event":"finished","detail":""}
+{"time":"2026-12-23T13:55:20.266Z","pid":412,"caseId":"case-dca1f4ac5553","step":"case","event":"finished","detail":""}
+{"time":"2026-12-23T13:55:20.270Z","pid":412,"caseId":"-","step":"crew","event":"finished","detail":"run over"}

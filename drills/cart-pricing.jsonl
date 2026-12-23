@@ -1,0 +1,21 @@
+{"time":"2026-12-23T14:07:55.953Z","pid":412,"caseId":"-","step":"crew","event":"started","detail":"planned drill, deadline 2026-12-23T15:07:55.947Z"}
+{"time":"2026-12-23T14:07:55.989Z","pid":412,"caseId":"case-8df4e4628f9d","step":"investigate","event":"started","detail":""}
+{"time":"2026-12-23T14:08:04.839Z","pid":412,"caseId":"case-8df4e4628f9d","step":"investigate","event":"finished","detail":""}
+{"time":"2026-12-23T14:08:04.840Z","pid":412,"caseId":"case-8df4e4628f9d","step":"reproduce","event":"started","detail":""}
+{"time":"2026-12-23T14:08:56.256Z","pid":412,"caseId":"case-8df4e4628f9d","step":"reproduce","event":"unconfirmed","detail":"tirion ended incomplete; checking its work independently"}
+{"time":"2026-12-23T14:08:57.970Z","pid":412,"caseId":"case-8df4e4628f9d","step":"reproduce","event":"finished","detail":""}
+{"time":"2026-12-23T14:08:57.971Z","pid":412,"caseId":"case-8df4e4628f9d","step":"fix","event":"started","detail":""}
+{"time":"2026-12-23T14:09:47.069Z","pid":412,"caseId":"case-8df4e4628f9d","step":"fix","event":"finished","detail":""}
+{"time":"2026-12-23T14:09:47.070Z","pid":412,"caseId":"case-8df4e4628f9d","step":"gate","event":"started","detail":""}
+{"time":"2026-12-23T14:11:45.913Z","pid":401,"caseId":"-","step":"crew","event":"resumed","detail":"planned drill, deadline 2026-12-23T15:07:55.947Z"}
+{"time":"2026-12-23T14:11:45.933Z","pid":401,"caseId":"case-8df4e4628f9d","step":"workflow","event":"resumed","detail":""}
+{"time":"2026-12-23T14:11:45.961Z","pid":401,"caseId":"case-8df4e4628f9d","step":"gate","event":"started","detail":""}
+{"time":"2026-12-23T14:12:09.767Z","pid":401,"caseId":"case-8df4e4628f9d","step":"gate","event":"retrying","detail":"gh pr create in 2s: gh pr list failed: Post \"https://api.github.com/graphql\": dial tcp 20.207.73.85:443: connectex: A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond."}
+{"time":"2026-12-23T14:12:32.807Z","pid":401,"caseId":"case-8df4e4628f9d","step":"gate","event":"retrying","detail":"gh api repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100 in 2s: gh api repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100 failed: Get \"https://api.github.com/repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100\": dial tcp 20.207.73.85:443: connectex: A"}
+{"time":"2026-12-23T14:12:56.567Z","pid":401,"caseId":"case-8df4e4628f9d","step":"gate","event":"retrying","detail":"gh api repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100 in 4s: gh api repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100 failed: Get \"https://api.github.com/repos/namannaitik34/orders-service/commits/[redacted]/check-runs?per_page=100\": dial tcp 20.207.73.85:443: connectex: A"}
+{"time":"2026-12-23T14:13:01.810Z","pid":401,"caseId":"case-8df4e4628f9d","step":"gate","event":"finished","detail":""}
+{"time":"2026-12-23T14:13:01.811Z","pid":401,"caseId":"case-8df4e4628f9d","step":"publish","event":"started","detail":""}
+{"time":"2026-12-23T14:13:28.038Z","pid":401,"caseId":"case-8df4e4628f9d","step":"publish","event":"retrying","detail":"gh pr ready in 2s: gh pr ready failed: Post \"https://api.github.com/graphql\": dial tcp 20.207.73.85:443: connectex: A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond."}
+{"time":"2026-12-23T14:13:31.723Z","pid":401,"caseId":"case-8df4e4628f9d","step":"publish","event":"finished","detail":""}
+{"time":"2026-12-23T14:13:31.736Z","pid":401,"caseId":"case-8df4e4628f9d","step":"case","event":"finished","detail":""}
+{"time":"2026-12-23T14:13:31.740Z","pid":401,"caseId":"-","step":"crew","event":"finished","detail":"run over"}

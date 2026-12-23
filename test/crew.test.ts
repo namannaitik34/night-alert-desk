@@ -130,7 +130,7 @@ test("the crew stops at MAX_CASES", async () => {
 
 test("SIGINT stops the crew cleanly", async () => {
   const dir = temp();
-  const env = { ...process.env, LOG_FILE: join(dir, "log"), STATE_DIR: join(dir, "state"), RUNS_DIR: join(dir, "runs") };
+  const env = { ...process.env, LOG_FILE: join(dir, "log"), STATE_DIR: join(dir, "state"), RUNS_DIR: join(dir, "runs"), STEPS: "stub" };
   const child = spawn(process.execPath, ["--import", "tsx", "src/main.ts"], { env, stdio: ["ignore", "pipe", "inherit"] });
   const exit = new Promise((done) => child.once("exit", done));
   let output = "";

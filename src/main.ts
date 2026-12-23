@@ -1,20 +1,28 @@
+import "./env.ts";
 import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { groupErrors, type CaseRecord, type Cases } from "./cases.ts";
 import { collect, type Cursor } from "./collect.ts";
 import { readJson, writeJsonAtomic } from "./files.ts";
 import { openJournal, type Journal } from "./journal.ts";
+import { lockState } from "./lock.ts";
 import { redactText } from "./redact.ts";
+import { writeReport } from "./report.ts";
+import { realSteps } from "./steps.ts";
 import { stubSteps } from "./stubs.ts";
 import { checkpointPath, runCase, type CaseResult, type Steps } from "./workflow.ts";
 
 export interface Config {
   logFile: string;
+  /** Local clone of the target repository. */
+  targetDir: string;
+  /** The same repository on GitHub, as owner/name. */
   targetRepo: string;
   stateDir: string;
   runsDir: string;
+  reportsDir: string;
   maxCases: number;
   minMinutesBetweenCases: number;
   runHours: number;
@@ -43,9 +51,11 @@ function numberFrom(env: NodeJS.ProcessEnv, name: string, fallback: number): num
 export function configFrom(env: NodeJS.ProcessEnv): Config {
   return {
     logFile: resolve(env.LOG_FILE || "service.log"),
-    targetRepo: resolve(env.TARGET_REPO || "."),
+    targetDir: resolve(env.TARGET_DIR || "."),
+    targetRepo: env.TARGET_REPO || "",
     stateDir: resolve(env.STATE_DIR || "state"),
     runsDir: resolve(env.RUNS_DIR || "runs"),
+    reportsDir: resolve(env.REPORTS_DIR || join(dirname(resolve(env.RUNS_DIR || "runs")), "reports")),
     maxCases: numberFrom(env, "MAX_CASES", 8),
     minMinutesBetweenCases: numberFrom(env, "MIN_MINUTES_BETWEEN_CASES", 0),
     runHours: numberFrom(env, "RUN_HOURS", 6),
@@ -80,7 +90,7 @@ function gather({ config, journal }: Crew): Intake {
   const path = join(config.stateDir, "intake.json");
   const intake = readJson<Intake>(path) ?? { cases: {} };
   const { errors, malformed, cursor } = collect(config.logFile, intake.cursor);
-  groupErrors(intake.cases, errors, config.targetRepo);
+  groupErrors(intake.cases, errors, config.targetDir);
   intake.cursor = cursor;
   writeJsonAtomic(path, intake);
   if (malformed) journal.record("-", "collect", "finished", `skipped ${malformed} malformed line(s)`);
@@ -149,19 +159,46 @@ async function work(crew: Crew): Promise<void> {
   }
 }
 
-export async function runCrew(config: Config, steps: Steps, interrupt: AbortSignal): Promise<void> {
-  const { run, resumed } = openRun(config);
-  const journal = openJournal(config.runsDir, run.runId);
-  journal.record("-", "crew", resumed ? "resumed" : "started", `deadline ${new Date(run.deadline).toISOString()}`);
-  const remaining = Math.max(0, run.deadline - Date.now());
-  const stop = AbortSignal.any([interrupt, AbortSignal.timeout(remaining)]);
-  const stopHeartbeat = journal.startHeartbeat();
+/** Steps that need the run's journal and stop signal are given as a function of them. */
+export type StepsSource = Steps | ((run: { journal: Journal; stop: AbortSignal; deadline: number }) => Steps);
+
+export interface RunOptions {
+  /** Label the run as a planned recovery drill. */
+  drill?: boolean;
+}
+
+/** Run until the deadline, the case limit or an interrupt. Returns the run id. */
+export async function runCrew(
+  config: Config,
+  source: StepsSource,
+  interrupt: AbortSignal,
+  { drill = false }: RunOptions = {},
+): Promise<string> {
+  const unlock = lockState(config.stateDir);
   try {
-    if (remaining > 0) await work({ config, run, journal, steps, stop });
-    journal.record("-", "crew", "finished", interrupt.aborted ? "interrupted" : "run over");
+    const { run, resumed } = openRun(config);
+    const journal = openJournal(config.runsDir, run.runId);
+    const detail = `${drill ? "planned drill, " : ""}deadline ${new Date(run.deadline).toISOString()}`;
+    journal.record("-", "crew", resumed ? "resumed" : "started", detail);
+    const remaining = Math.max(0, run.deadline - Date.now());
+    const stop = AbortSignal.any([interrupt, AbortSignal.timeout(remaining)]);
+    const steps = typeof source === "function" ? source({ journal, stop, deadline: run.deadline }) : source;
+    const stopHeartbeat = journal.startHeartbeat();
+    try {
+      if (remaining > 0) await work({ config, run, journal, steps, stop });
+      journal.record("-", "crew", "finished", interrupt.aborted ? "interrupted" : "run over");
+    } finally {
+      stopHeartbeat();
+    }
+    return run.runId;
   } finally {
-    stopHeartbeat();
+    unlock();
   }
+}
+
+function checkTarget(config: Config): void {
+  if (!/^[\w.-]+\/[\w.-]+$/.test(config.targetRepo)) throw new Error("TARGET_REPO must be owner/name");
+  if (!existsSync(join(config.targetDir, ".git"))) throw new Error("TARGET_DIR must be a local clone of TARGET_REPO");
 }
 
 async function main(): Promise<void> {
@@ -177,7 +214,13 @@ async function main(): Promise<void> {
       process.exit(130);
     }
   });
-  await runCrew(configFrom(process.env), stubSteps(), interrupt.signal);
+  const config = configFrom(process.env);
+  const stubbed = process.env.STEPS === "stub";
+  if (!stubbed) checkTarget(config);
+  const source: StepsSource = stubbed ? stubSteps() : (run) => realSteps({ config, ...run });
+  const drill = stubbed || process.env.DRILL === "1";
+  const runId = await runCrew(config, source, interrupt.signal, { drill });
+  console.log(`report: ${await writeReport({ ...config, runId, useModel: !stubbed })}`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) await main();

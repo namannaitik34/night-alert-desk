@@ -14,7 +14,8 @@
     "test": "node --import tsx --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "coverage": "c8 --reporter=lcov --reporter=text-summary --include=\"src/**/*.ts\" --all npm test",
-    "drill": "tsx src/drill.ts"
+    "drill": "tsx src/drill.ts",
+    "report": "node --env-file-if-exists=.env --import tsx src/report.ts"
   },
   "dependencies": {
     "@future-agi/omega-core": "^1.9.0"

@@ -15,7 +15,9 @@ function startCrew(dir: string, fixDelayMs: number): ChildProcess {
     env: {
       ...process.env,
       LOG_FILE: join(dir, "service.log"),
-      TARGET_REPO: dir,
+      TARGET_DIR: dir,
+      STEPS: "stub",
+      REPORTS_DIR: join(dir, "reports"),
       STATE_DIR: join(dir, "state"),
       RUNS_DIR: join(dir, "runs"),
       MAX_CASES: "1",
@@ -89,7 +91,7 @@ async function drill(dir: string): Promise<void> {
 const dir = mkdtempSync(join(tmpdir(), "night-drill-"));
 try {
   await drill(dir);
-  console.log("DRILL PASSED: killed during fix; investigate and reproduce ran once, fix was retried, case finished.");
+  console.log("PLANNED DRILL PASSED: killed during fix; investigate and reproduce ran once, fix was retried, case finished.");
 } catch (error) {
   console.log(`DRILL FAILED: ${error instanceof Error ? error.message : String(error)}`);
   process.exitCode = 1;
